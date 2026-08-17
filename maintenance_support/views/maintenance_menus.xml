@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ============================================================
+         MENUS
+         Loaded last: every action referenced here is defined in the
+         view files that come before this one in the manifest.
+
+         The whole app is gated behind group_maintenance_user, so staff
+         who are not on the support desk do not see it at all.
+         ============================================================ -->
+
+    <menuitem id="maintenance_support_menu_root"
+              name="Maintenance"
+              sequence="10"
+              groups="maintenance_support.group_maintenance_user"/>
+
+    <menuitem id="maintenance_support_menu_tickets"
+              name="Tickets"
+              parent="maintenance_support_menu_root"
+              action="maintenance_ticket_action"
+              sequence="10"/>
+
+    <menuitem id="maintenance_support_menu_dashboard"
+              name="Dashboard"
+              parent="maintenance_support_menu_root"
+              action="maintenance_dashboard_action"
+              sequence="20"/>
+
+    <menuitem id="maintenance_support_menu_device_analysis"
+              name="Device Analysis"
+              parent="maintenance_support_menu_root"
+              action="maintenance_device_analysis_action"
+              sequence="25"/>
+
+    <menuitem id="maintenance_support_menu_devices"
+              name="Devices"
+              parent="maintenance_support_menu_root"
+              action="maintenance_device_action"
+              sequence="30"/>
+
+    <!-- Configuration-style records. Managers only: these are the records
+         that drive assignment and suggestions, so a regular support user
+         reads them but does not reshape them. -->
+    <menuitem id="maintenance_support_menu_config"
+              name="Configuration"
+              parent="maintenance_support_menu_root"
+              sequence="90"
+              groups="maintenance_support.group_maintenance_manager"/>
+
+    <menuitem id="maintenance_support_menu_technicians"
+              name="Technicians"
+              parent="maintenance_support_menu_config"
+              action="maintenance_technician_action"
+              sequence="10"/>
+
+    <menuitem id="maintenance_support_menu_historical"
+              name="Knowledge Base"
+              parent="maintenance_support_menu_config"
+              action="maintenance_historical_action"
+              sequence="20"/>
+
+</odoo>

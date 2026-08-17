@@ -1,0 +1,267 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ================================================================
+         DEVICES
+         Linking tickets to real assets is what makes "which device keeps
+         failing" answerable on the dashboard.
+         ================================================================ -->
+    <record id="device_printer_floor2" model="maintenance.device">
+        <field name="name">Reception Printer (Floor 2)</field>
+        <field name="device_type">printer</field>
+        <field name="serial_number">PRN-2024-0142</field>
+        <field name="department">Reception</field>
+    </record>
+
+    <record id="device_backup_server" model="maintenance.device">
+        <field name="name">Backup Server</field>
+        <field name="device_type">server</field>
+        <field name="serial_number">SRV-2023-0007</field>
+        <field name="operating_system">Ubuntu Server 24.04</field>
+        <field name="department">IT</field>
+    </record>
+
+    <record id="device_finance_laptop" model="maintenance.device">
+        <field name="name">Finance Laptop 04</field>
+        <field name="device_type">laptop</field>
+        <field name="serial_number">LAP-2025-0031</field>
+        <field name="operating_system">Windows 11 Pro</field>
+        <field name="department">Finance</field>
+    </record>
+
+    <record id="device_office_router" model="maintenance.device">
+        <field name="name">Main Office Router</field>
+        <field name="device_type">network</field>
+        <field name="serial_number">NET-2022-0003</field>
+        <field name="department">IT</field>
+    </record>
+
+    <record id="device_sales_desktop" model="maintenance.device">
+        <field name="name">Sales Desktop 12</field>
+        <field name="device_type">desktop</field>
+        <field name="serial_number">DSK-2024-0088</field>
+        <field name="operating_system">Windows 11 Pro</field>
+        <field name="department">Sales</field>
+    </record>
+
+    <!-- ================================================================
+         TECHNICIANS
+         Two per specialty so load balancing has something to balance,
+         plus one generalist to show the 'both' path.
+         ================================================================ -->
+    <record id="technician_sara" model="maintenance.technician">
+        <field name="name">Sara Ahmed</field>
+        <field name="specialty">hardware</field>
+        <field name="available" eval="True"/>
+        <field name="phone">+970 59 111 2233</field>
+        <field name="email">sara.ahmed@example.com</field>
+    </record>
+
+    <record id="technician_omar" model="maintenance.technician">
+        <field name="name">Omar Khalid</field>
+        <field name="specialty">hardware</field>
+        <field name="available" eval="True"/>
+        <field name="phone">+970 59 222 3344</field>
+        <field name="email">omar.khalid@example.com</field>
+    </record>
+
+    <record id="technician_layla" model="maintenance.technician">
+        <field name="name">Layla Hassan</field>
+        <field name="specialty">software</field>
+        <field name="available" eval="True"/>
+        <field name="phone">+970 59 333 4455</field>
+        <field name="email">layla.hassan@example.com</field>
+    </record>
+
+    <record id="technician_yousef" model="maintenance.technician">
+        <field name="name">Yousef Nasser</field>
+        <field name="specialty">software</field>
+        <field name="available" eval="True"/>
+        <field name="phone">+970 59 444 5566</field>
+        <field name="email">yousef.nasser@example.com</field>
+    </record>
+
+    <!-- The generalist: eligible for BOTH queues. Keep this one unavailable
+         by default so the demo's load-balancing numbers stay predictable;
+         tick "Available" live to show the 'both' path rescuing a queued
+         ticket when the specialists are all busy. -->
+    <record id="technician_rami" model="maintenance.technician">
+        <field name="name">Rami Saleh</field>
+        <field name="specialty">both</field>
+        <field name="available" eval="False"/>
+        <field name="phone">+970 59 555 6677</field>
+        <field name="email">rami.saleh@example.com</field>
+    </record>
+
+    <!-- ================================================================
+         KNOWLEDGE BASE - HARDWARE
+         success_count is pre-seeded so the ranking is visible from the
+         first demo run: higher count = shown first when two records tie.
+         ================================================================ -->
+    <record id="historical_printer_jam" model="maintenance.historical">
+        <field name="problem_summary">Printer paper jam</field>
+        <field name="ticket_type">hardware</field>
+        <field name="problem_description">Sheets stop halfway through the paper path and the panel reports a jam. Usually happens on humid days or after a fresh ream is loaded without fanning it.</field>
+        <field name="solution">Open the rear access panel, pull the jammed sheet straight out (never at an angle), then remove and refan the paper stack before reloading. Run a test page to confirm the rollers grip cleanly.</field>
+        <field name="success_count">7</field>
+    </record>
+
+    <record id="historical_battery" model="maintenance.historical">
+        <field name="problem_summary">Laptop battery not charging</field>
+        <field name="ticket_type">hardware</field>
+        <field name="problem_description">Machine runs fine on mains but the charge percentage never rises, or the OS reports the battery as not detected.</field>
+        <field name="solution">Test with a known-good charger first. If it still fails, reseat the battery and run a power drain (hold power button 30s with battery out). Replace the battery if it holds under 60% design capacity.</field>
+        <field name="success_count">5</field>
+    </record>
+
+    <record id="historical_monitor" model="maintenance.historical">
+        <field name="problem_summary">Monitor no display signal cable</field>
+        <field name="ticket_type">hardware</field>
+        <field name="problem_description">Screen stays black or shows "no signal" while the machine is clearly powered on and booting.</field>
+        <field name="solution">Reseat both ends of the video cable and switch the monitor to the correct input source. Swap the cable for a known-good one before suspecting the GPU.</field>
+        <field name="success_count">4</field>
+    </record>
+
+    <record id="historical_overheating" model="maintenance.historical">
+        <field name="problem_summary">Desktop overheating loud fan noise</field>
+        <field name="ticket_type">hardware</field>
+        <field name="problem_description">Fans spin up to full speed under light load and the machine throttles or shuts down after prolonged use.</field>
+        <field name="solution">Blow out the heatsink and intake filters with compressed air. If temperatures stay high under load, reapply thermal paste on the CPU.</field>
+        <field name="success_count">3</field>
+    </record>
+
+    <record id="historical_keyboard" model="maintenance.historical">
+        <field name="problem_summary">Keyboard keys not responding</field>
+        <field name="ticket_type">hardware</field>
+        <field name="problem_description">A cluster of keys stops registering while the rest of the keyboard works normally.</field>
+        <field name="solution">Try the keyboard on a second machine to isolate hardware from driver. If it fails there too, replace it. If it works, reinstall the HID driver.</field>
+        <field name="success_count">2</field>
+    </record>
+
+    <!-- ================================================================
+         KNOWLEDGE BASE - SOFTWARE
+         ================================================================ -->
+    <record id="historical_email_sync" model="maintenance.historical">
+        <field name="problem_summary">Email client not syncing inbox</field>
+        <field name="ticket_type">software</field>
+        <field name="problem_description">New mail appears on webmail but never lands in the desktop client, or sync stalls at a fixed percentage.</field>
+        <field name="solution">Re-enter the account credentials, then rebuild the local mail profile. If sync still stalls, check the mailbox quota on the server side.</field>
+        <field name="success_count">6</field>
+    </record>
+
+    <record id="historical_vpn" model="maintenance.historical">
+        <field name="problem_summary">VPN connection timeout error</field>
+        <field name="ticket_type">software</field>
+        <field name="problem_description">The client negotiates and then times out, most often from hotel or mobile-tethered networks.</field>
+        <field name="solution">Flush the DNS cache and reconnect. If it persists, switch the client from UDP to TCP transport, which gets through restrictive networks.</field>
+        <field name="success_count">5</field>
+    </record>
+
+    <record id="historical_crash" model="maintenance.historical">
+        <field name="problem_summary">Application crashes on startup</field>
+        <field name="ticket_type">software</field>
+        <field name="problem_description">The splash screen appears and the process dies before the main window renders. Often follows a half-finished update.</field>
+        <field name="solution">Clear the application cache directory and launch again. If it still crashes, reinstall over the top to repair corrupted program files.</field>
+        <field name="success_count">4</field>
+    </record>
+
+    <record id="historical_password" model="maintenance.historical">
+        <field name="problem_summary">Password reset locked account</field>
+        <field name="ticket_type">software</field>
+        <field name="problem_description">Repeated failed logins trip the lockout policy and the user cannot get back in even with the right password.</field>
+        <field name="solution">Unlock the account in the directory console, force a password change at next login, and confirm the lockout counter is reset.</field>
+        <field name="success_count">3</field>
+    </record>
+
+    <record id="historical_slow" model="maintenance.historical">
+        <field name="problem_summary">Slow performance high memory usage</field>
+        <field name="ticket_type">software</field>
+        <field name="problem_description">The machine becomes unresponsive during normal work and the resource monitor shows memory pinned near capacity.</field>
+        <field name="solution">Identify the top memory consumer in the resource monitor and disable it from startup. Add RAM only if the baseline stays above 80% after cleanup.</field>
+        <field name="success_count">2</field>
+    </record>
+
+    <!-- ================================================================
+         CLOSED TICKETS
+         These exist only so the dashboard has real numbers (cost and
+         response time) before you submit anything live.
+
+         They are created with state='closed', which makes the create()
+         override skip the suggestion engine. That is exactly the guard
+         that keeps seeded data from re-entering the loop.
+
+         Dates use DateTime.now(pytz.UTC) rather than DateTime.now():
+         Odoo stores naive UTC, and this machine's local clock is UTC+3.
+         Seeding local time would show every timestamp 3 hours off.
+
+         reporter_name is set explicitly here: these are walk-up reports
+         from people who have no Odoo account, which is exactly why we
+         kept the spec's Char field alongside requester_id.
+         ================================================================ -->
+    <record id="ticket_demo_closed_1" model="maintenance.ticket">
+        <field name="name">Printer paper jam on floor 2</field>
+        <field name="description">The shared printer near the meeting room keeps jamming on every third page.</field>
+        <field name="ticket_type">hardware</field>
+        <field name="priority">high</field>
+        <field name="state">closed</field>
+        <field name="technician_id" ref="technician_sara"/>
+        <field name="device_id" ref="device_printer_floor2"/>
+        <field name="reporter_name">Ahmed Fouad</field>
+        <field name="resolution_note">Cleared the jam from the rear panel and refanned the paper stack.</field>
+        <field name="cost">15.0</field>
+        <field name="create_date" eval="(DateTime.now(pytz.UTC).replace(tzinfo=None) - timedelta(days=6, hours=3)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        <field name="assigned_at" eval="(DateTime.now(pytz.UTC).replace(tzinfo=None) - timedelta(days=6, hours=3)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        <field name="resolved_date" eval="(DateTime.now(pytz.UTC).replace(tzinfo=None) - timedelta(days=6, hours=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        <field name="closed_at" eval="(DateTime.now(pytz.UTC).replace(tzinfo=None) - timedelta(days=6)).strftime('%Y-%m-%d %H:%M:%S')"/>
+    </record>
+
+    <record id="ticket_demo_closed_2" model="maintenance.ticket">
+        <field name="name">VPN drops every ten minutes</field>
+        <field name="description">Remote staff lose the VPN tunnel repeatedly during the day.</field>
+        <field name="ticket_type">software</field>
+        <field name="priority">medium</field>
+        <field name="state">closed</field>
+        <field name="technician_id" ref="technician_layla"/>
+        <field name="device_id" ref="device_office_router"/>
+        <field name="reporter_name">Mona Adel</field>
+        <field name="resolution_note">Switched the VPN client transport from UDP to TCP.</field>
+        <field name="cost">0.0</field>
+        <field name="create_date" eval="(DateTime.now(pytz.UTC).replace(tzinfo=None) - timedelta(days=4, hours=8)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        <field name="assigned_at" eval="(DateTime.now(pytz.UTC).replace(tzinfo=None) - timedelta(days=4, hours=8)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        <field name="resolved_date" eval="(DateTime.now(pytz.UTC).replace(tzinfo=None) - timedelta(days=4, hours=2)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        <field name="closed_at" eval="(DateTime.now(pytz.UTC).replace(tzinfo=None) - timedelta(days=4, hours=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
+    </record>
+
+    <record id="ticket_demo_closed_3" model="maintenance.ticket">
+        <field name="name">Replace failed power supply in server room</field>
+        <field name="description">Redundant PSU failed on the backup server.</field>
+        <field name="ticket_type">hardware</field>
+        <field name="priority">urgent</field>
+        <field name="state">closed</field>
+        <field name="technician_id" ref="technician_omar"/>
+        <field name="device_id" ref="device_backup_server"/>
+        <field name="reporter_name">Ahmed Fouad</field>
+        <field name="resolution_note">Swapped in a spare PSU from stock and verified redundancy.</field>
+        <field name="cost">240.0</field>
+        <field name="create_date" eval="(DateTime.now(pytz.UTC).replace(tzinfo=None) - timedelta(days=2, hours=5)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        <field name="assigned_at" eval="(DateTime.now(pytz.UTC).replace(tzinfo=None) - timedelta(days=2, hours=5)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        <field name="resolved_date" eval="(DateTime.now(pytz.UTC).replace(tzinfo=None) - timedelta(days=2, hours=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        <field name="closed_at" eval="(DateTime.now(pytz.UTC).replace(tzinfo=None) - timedelta(days=2)).strftime('%Y-%m-%d %H:%M:%S')"/>
+    </record>
+
+    <!-- One ticket left mid-flight so the technician load counter and the
+         kanban board are not empty when you open them. -->
+    <record id="ticket_demo_in_progress" model="maintenance.ticket">
+        <field name="name">Accounting app freezes when exporting reports</field>
+        <field name="description">The export to spreadsheet hangs and the window stops responding.</field>
+        <field name="ticket_type">software</field>
+        <field name="priority">medium</field>
+        <field name="state">in_progress</field>
+        <field name="technician_id" ref="technician_yousef"/>
+        <field name="device_id" ref="device_finance_laptop"/>
+        <field name="reporter_name">Mona Adel</field>
+        <field name="cost">0.0</field>
+        <field name="assigned_at" eval="(DateTime.now(pytz.UTC).replace(tzinfo=None) - timedelta(hours=6)).strftime('%Y-%m-%d %H:%M:%S')"/>
+    </record>
+
+</odoo>

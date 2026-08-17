@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ============================================================
+         TECHNICIAN - list
+         active_tickets is shown so you can SEE the load balancing
+         working during the demo.
+         ============================================================ -->
+    <record id="maintenance_technician_view_list" model="ir.ui.view">
+        <field name="name">maintenance.technician.list</field>
+        <field name="model">maintenance.technician</field>
+        <field name="arch" type="xml">
+            <list string="Technicians">
+                <field name="name"/>
+                <field name="specialty"/>
+                <field name="phone" optional="show"/>
+                <field name="email" optional="show"/>
+                <field name="active_tickets"/>
+                <field name="available" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- ============================================================
+         TECHNICIAN - form
+         ============================================================ -->
+    <record id="maintenance_technician_view_form" model="ir.ui.view">
+        <field name="name">maintenance.technician.form</field>
+        <field name="model">maintenance.technician</field>
+        <field name="arch" type="xml">
+            <form string="Technician">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger"
+                            invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Sara Ahmed"/></h1>
+                    </div>
+                    <group>
+                        <group string="Assignment">
+                            <field name="specialty"/>
+                            <field name="available"/>
+                            <field name="active_tickets"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                        <group string="Contact">
+                            <field name="user_id"/>
+                            <field name="phone"/>
+                            <field name="email"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Assigned Tickets" name="tickets">
+                            <field name="ticket_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="ticket_type"/>
+                                    <field name="priority" widget="priority"/>
+                                    <field name="state"/>
+                                    <field name="device_id"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- ============================================================
+         TECHNICIAN - search
+         ============================================================ -->
+    <record id="maintenance_technician_view_search" model="ir.ui.view">
+        <field name="name">maintenance.technician.search</field>
+        <field name="model">maintenance.technician</field>
+        <field name="arch" type="xml">
+            <search string="Technicians">
+                <field name="name"/>
+                <field name="email"/>
+                <field name="phone"/>
+                <filter name="filter_available" string="Available"
+                        domain="[('available', '=', True)]"/>
+                <separator/>
+                <!-- 'both' specialists count as eligible for either queue,
+                     which is exactly how find_available() filters them. -->
+                <filter name="filter_hardware" string="Hardware"
+                        domain="[('specialty', 'in', ['hardware', 'both'])]"/>
+                <filter name="filter_software" string="Software"
+                        domain="[('specialty', 'in', ['software', 'both'])]"/>
+                <separator/>
+                <filter name="filter_archived" string="Archived"
+                        domain="[('active', '=', False)]"/>
+
+                <!-- Group By. In Odoo 19 this group element takes no string
+                     or expand attribute; the label comes from the filters. -->
+                <group>
+                    <filter name="group_specialty" string="Specialty"
+                            context="{'group_by': 'specialty'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="maintenance_technician_action" model="ir.actions.act_window">
+        <field name="name">Technicians</field>
+        <field name="res_model">maintenance.technician</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="maintenance_technician_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add your first technician</p>
+            <p>Tickets are auto-assigned to the available technician whose
+               specialty matches the ticket type and who has the fewest
+               tickets in progress.</p>
+        </field>
+    </record>
+
+</odoo>

@@ -1,0 +1,328 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ============================================================
+         TICKET - form
+         The buttons in the header ARE the closed loop. Each one is
+         visible only in the state where it makes sense.
+         Notebook layout merged in from Rua's version.
+         ============================================================ -->
+    <record id="maintenance_ticket_view_form" model="ir.ui.view">
+        <field name="name">maintenance.ticket.form</field>
+        <field name="model">maintenance.ticket</field>
+        <field name="arch" type="xml">
+            <form string="Maintenance Ticket">
+
+                <header>
+                    <!-- Re-run the matcher manually (e.g. after editing the text) -->
+                    <button name="action_find_suggestion" type="object"
+                            string="Find Suggestion"
+                            invisible="state not in ('new', 'suggested')"/>
+
+                    <!-- Second-pass semantic match. A button, never automatic:
+                         no network call belongs in the path of saving a ticket.
+
+                         Visible in 'in_progress' too, and that is the important
+                         one: a ticket the keyword matcher missed is already
+                         auto-assigned by the time the user sees the form, so
+                         restricting this to new/suggested would hide the button
+                         in exactly the case it exists for. -->
+                    <button name="action_ai_suggestion" type="object"
+                            string="Ask AI"
+                            invisible="state in ('resolved', 'closed')"/>
+
+                    <!-- The two suggestion outcomes.
+                         Accept follows the suggestion, not the state: the AI can
+                         attach one to a ticket that is already in progress. -->
+                    <button name="action_accept_suggestion" type="object"
+                            string="Accept Suggestion" class="btn-primary"
+                            invisible="not suggestion_id or state in ('resolved', 'closed')"/>
+                    <button name="action_reject_suggestion" type="object"
+                            string="Reject &amp; Assign Technician"
+                            invisible="state != 'suggested'"/>
+
+                    <!-- Manual assign, also used to retry a queued ticket -->
+                    <button name="action_auto_assign" type="object"
+                            string="Auto-Assign"
+                            invisible="state not in ('new', 'suggested')"/>
+
+                    <!-- Rua's waiting state -->
+                    <button name="action_wait" type="object"
+                            string="Put On Hold"
+                            invisible="state != 'in_progress'"/>
+                    <button name="action_resume" type="object"
+                            string="Resume" class="btn-primary"
+                            invisible="state != 'waiting'"/>
+
+                    <button name="action_resolve" type="object"
+                            string="Mark Resolved" class="btn-primary"
+                            invisible="state not in ('in_progress', 'waiting')"/>
+
+                    <button name="action_close" type="object"
+                            string="Close &amp; Save Solution" class="btn-primary"
+                            invisible="state != 'resolved'"/>
+
+                    <button name="action_reopen" type="object"
+                            string="Reopen"
+                            invisible="state not in ('resolved', 'closed')"/>
+
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="new,suggested,in_progress,waiting,resolved,closed"/>
+                </header>
+
+                <sheet>
+                    <!-- Edge case #3 banner: queued, waiting for a technician -->
+                    <div class="alert alert-warning" role="alert"
+                         invisible="not is_queued">
+                        No technician is available for this ticket type right now.
+                        This ticket is queued. Free up a technician, then press
+                        <b>Auto-Assign</b> again.
+                    </div>
+
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1>
+                            <field name="name"
+                                   placeholder="e.g. Printer paper jam on floor 2"/>
+                        </h1>
+                    </div>
+
+                    <group>
+                        <group string="Ticket">
+                            <field name="ticket_type"/>
+                            <field name="priority" widget="priority"/>
+                            <field name="device_id"
+                                   options="{'no_quick_create': True}"/>
+                            <field name="requester_id"/>
+                            <field name="reporter_name"/>
+                            <field name="is_queued" invisible="1"/>
+                        </group>
+                        <group string="Handling">
+                            <field name="technician_id"
+                                   readonly="state in ('resolved', 'closed')"/>
+                            <field name="cost"/>
+                            <field name="assigned_at"
+                                   invisible="not assigned_at"/>
+                            <field name="resolved_date"
+                                   invisible="not resolved_date"/>
+                            <field name="closed_at"
+                                   invisible="not closed_at"/>
+                            <field name="response_time"
+                                   invisible="state not in ('resolved', 'closed')"/>
+                        </group>
+                    </group>
+
+                    <!-- ================================================
+                         THE SUGGESTION, FRONT AND CENTRE.
+
+                         Deliberately OUTSIDE the notebook. Buried in a tab,
+                         the user presses a button, is told a match was found,
+                         and sees nothing change on the screen in front of
+                         them. The answer belongs where the eye already is.
+                         ================================================ -->
+                    <div class="alert alert-info" role="alert"
+                         invisible="not suggestion_id">
+                        <h4 class="mb-2">Suggested Solution</h4>
+                        <group>
+                            <field name="suggestion_id" readonly="1"
+                                   options="{'no_open': True}"/>
+                            <field name="suggestion_source" readonly="1"/>
+                            <field name="suggestion_solution" readonly="1"
+                                   string="Fix"/>
+                            <field name="suggestion_accepted" readonly="1"
+                                   invisible="state in ('new', 'suggested')"/>
+                        </group>
+                    </div>
+
+                    <!-- Only populated when the AI layer produced the match.
+                         Shows the technician WHY, so they can judge whether
+                         to trust it before acting on it. -->
+                    <div class="alert alert-success" role="alert"
+                         invisible="suggestion_source != 'ai'">
+                        <h4 class="mb-2">Why the AI matched this</h4>
+                        <group>
+                            <field name="ai_confidence" widget="percentage"
+                                   readonly="1"/>
+                            <field name="ai_reasoning" readonly="1" nolabel="1"/>
+                        </group>
+                        <div class="text-muted mt-2">
+                            The keyword matcher never reached this entry: the
+                            wording of the ticket and of the knowledge base
+                            entry have almost nothing in common.
+                        </div>
+                    </div>
+
+                    <notebook>
+                        <page string="Problem" name="problem">
+                            <field name="description"
+                                   placeholder="Describe the problem in detail. This text is used to find a matching solution."/>
+                        </page>
+
+                        <page string="Smart Suggestion" name="suggestion">
+                            <!-- Live preview: updates as you type, before saving.
+                                 Only useful while the ticket is still open. -->
+                            <div invisible="state not in ('new', 'suggested')">
+                                <div class="alert alert-secondary" role="alert">
+                                    <strong>Live match preview</strong><br/>
+                                    The matcher scores this ticket's text against
+                                    every solved problem of the same type and
+                                    ranks the hits by how often each fix worked.
+                                </div>
+                                <field name="suggestion_preview" readonly="1" nolabel="1"/>
+                            </div>
+                        </page>
+
+                        <page string="Resolution" name="resolution">
+                            <field name="resolution_note"
+                                   placeholder="How was it actually fixed? This text is saved to the knowledge base when the ticket is closed."/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- ============================================================
+         TICKET - list
+         ============================================================ -->
+    <record id="maintenance_ticket_view_list" model="ir.ui.view">
+        <field name="name">maintenance.ticket.list</field>
+        <field name="model">maintenance.ticket</field>
+        <field name="arch" type="xml">
+            <list string="Tickets"
+                  decoration-danger="priority == 'urgent'"
+                  decoration-warning="is_queued"
+                  decoration-muted="state == 'closed'">
+                <field name="name"/>
+                <field name="ticket_type"/>
+                <field name="priority" widget="priority"/>
+                <field name="device_id" optional="show"/>
+                <field name="technician_id"/>
+                <field name="state"/>
+                <field name="requester_id" optional="hide"/>
+                <field name="reporter_name" optional="hide"/>
+                <field name="suggestion_source" optional="hide"/>
+                <field name="cost" sum="Total Cost" optional="show"/>
+                <field name="response_time" avg="Avg Response" optional="show"/>
+                <field name="is_queued" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- ============================================================
+         TICKET - kanban, grouped by state
+         ============================================================ -->
+    <record id="maintenance_ticket_view_kanban" model="ir.ui.view">
+        <field name="name">maintenance.ticket.kanban</field>
+        <field name="model">maintenance.ticket</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state">
+                <field name="state"/>
+                <field name="is_queued"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="fw-bold fs-5">
+                            <field name="name"/>
+                        </div>
+                        <div class="text-muted">
+                            <field name="ticket_type"/>
+                            <field name="priority" widget="priority" class="ms-2"/>
+                        </div>
+                        <div t-if="record.device_id.raw_value">
+                            <i class="fa fa-desktop me-1" title="Device"/>
+                            <field name="device_id"/>
+                        </div>
+                        <div>
+                            <i class="fa fa-user me-1" title="Technician"/>
+                            <field name="technician_id"/>
+                        </div>
+                        <div t-if="record.is_queued.raw_value"
+                             class="text-warning">
+                            <i class="fa fa-clock-o me-1"/> Waiting for technician
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- ============================================================
+         TICKET - search (filters by state, type, priority)
+         ============================================================ -->
+    <record id="maintenance_ticket_view_search" model="ir.ui.view">
+        <field name="name">maintenance.ticket.search</field>
+        <field name="model">maintenance.ticket</field>
+        <field name="arch" type="xml">
+            <search string="Tickets">
+                <field name="name"/>
+                <field name="description"/>
+                <field name="technician_id"/>
+                <field name="device_id"/>
+                <field name="requester_id"/>
+
+                <!-- by state -->
+                <filter name="filter_open" string="Open"
+                        domain="[('state', 'not in', ['resolved', 'closed'])]"/>
+                <separator/>
+                <filter name="filter_new" string="New"
+                        domain="[('state', '=', 'new')]"/>
+                <filter name="filter_suggested" string="Suggested"
+                        domain="[('state', '=', 'suggested')]"/>
+                <filter name="filter_in_progress" string="In Progress"
+                        domain="[('state', '=', 'in_progress')]"/>
+                <filter name="filter_waiting" string="Waiting"
+                        domain="[('state', '=', 'waiting')]"/>
+                <filter name="filter_resolved" string="Resolved"
+                        domain="[('state', '=', 'resolved')]"/>
+                <filter name="filter_closed" string="Closed"
+                        domain="[('state', '=', 'closed')]"/>
+                <separator/>
+
+                <!-- by type -->
+                <filter name="filter_hardware" string="Hardware"
+                        domain="[('ticket_type', '=', 'hardware')]"/>
+                <filter name="filter_software" string="Software"
+                        domain="[('ticket_type', '=', 'software')]"/>
+                <separator/>
+
+                <!-- by priority -->
+                <filter name="filter_urgent" string="Urgent"
+                        domain="[('priority', '=', 'urgent')]"/>
+                <filter name="filter_high" string="High"
+                        domain="[('priority', '=', 'high')]"/>
+                <separator/>
+
+                <!-- edge case #3 made visible -->
+                <filter name="filter_queued" string="Waiting for Technician"
+                        domain="[('is_queued', '=', True)]"/>
+
+                <!-- Group By -->
+                <group>
+                    <filter name="group_state" string="Status"
+                            context="{'group_by': 'state'}"/>
+                    <filter name="group_type" string="Type"
+                            context="{'group_by': 'ticket_type'}"/>
+                    <filter name="group_priority" string="Priority"
+                            context="{'group_by': 'priority'}"/>
+                    <filter name="group_technician" string="Technician"
+                            context="{'group_by': 'technician_id'}"/>
+                    <filter name="group_device" string="Device"
+                            context="{'group_by': 'device_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="maintenance_ticket_action" model="ir.actions.act_window">
+        <field name="name">Tickets</field>
+        <field name="res_model">maintenance.ticket</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Submit your first ticket</p>
+            <p>Save a ticket and the system immediately searches the knowledge
+               base for a matching solution. If nothing matches, it assigns a
+               specialist automatically.</p>
+        </field>
+    </record>
+
+</odoo>

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ================================================================
+         SECURITY GROUPS
+         Merged in from Rua's security.xml, renamed off the old 'estate.*'
+         prefix and rebuilt for the Odoo 19 API.
+
+         NOTE for the team: in Odoo 19 res.groups no longer has category_id.
+         Groups now point at a res.groups.privilege record, and the privilege
+         carries the category. That is what makes the two tiers show up as a
+         single dropdown on the user form instead of loose checkboxes.
+
+         Two tiers:
+           Support User    - submits and works tickets, cannot delete
+           Support Manager - full control incl. the knowledge base,
+                             technicians and devices
+         ================================================================ -->
+
+    <record id="res_groups_privilege_maintenance" model="res.groups.privilege">
+        <field name="name">Maintenance Support</field>
+        <field name="sequence">20</field>
+        <field name="category_id" ref="base.module_category_services"/>
+    </record>
+
+    <record id="group_maintenance_user" model="res.groups">
+        <field name="name">Support User</field>
+        <field name="sequence">10</field>
+        <field name="privilege_id" ref="res_groups_privilege_maintenance"/>
+        <!-- Every support user is also a regular internal user. -->
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="comment">Can submit and work on tickets, and contribute
+            solutions to the knowledge base. Cannot delete records.</field>
+    </record>
+
+    <record id="group_maintenance_manager" model="res.groups">
+        <field name="name">Support Manager</field>
+        <field name="sequence">20</field>
+        <field name="privilege_id" ref="res_groups_privilege_maintenance"/>
+        <!-- A manager automatically gets everything a user has. -->
+        <field name="implied_ids" eval="[(4, ref('group_maintenance_user'))]"/>
+        <field name="comment">Full control: delete tickets, manage technicians,
+            devices and the knowledge base.</field>
+        <!-- Put the admin in this group on install. Without it, installing
+             the module would hide its own menus from the person who just
+             installed it, which looks like a broken module. -->
+        <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+    </record>
+
+</odoo>

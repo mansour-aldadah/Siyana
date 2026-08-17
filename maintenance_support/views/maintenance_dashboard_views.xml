@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ============================================================
+         DASHBOARD (spec: GOING BEYOND)
+         Everything the goals section asks to measure:
+           - total tickets / by state / by type   -> graph + pivot count
+           - average response_time                -> pivot measure
+           - total maintenance cost               -> pivot measure
+         ============================================================ -->
+
+    <!-- Bar chart: how many tickets sit in each state, split by type. -->
+    <record id="maintenance_ticket_view_graph" model="ir.ui.view">
+        <field name="name">maintenance.ticket.graph</field>
+        <field name="model">maintenance.ticket</field>
+        <field name="arch" type="xml">
+            <graph string="Tickets" type="bar" sample="1">
+                <field name="state" type="row"/>
+                <field name="ticket_type" type="col"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- Pivot: the numbers judges will ask about.
+         Cost sums, response time averages. Switch the measure menu to
+         flip between them live during the demo. -->
+    <record id="maintenance_ticket_view_pivot" model="ir.ui.view">
+        <field name="name">maintenance.ticket.pivot</field>
+        <field name="model">maintenance.ticket</field>
+        <field name="arch" type="xml">
+            <pivot string="Maintenance Analysis" sample="1">
+                <field name="ticket_type" type="row"/>
+                <field name="state" type="col"/>
+                <field name="cost" type="measure"/>
+                <field name="response_time" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <!-- ============================================================
+         DEVICE ANALYSIS
+         The question the device model exists to answer: which assets
+         cost us the most, and which keep coming back?
+         ============================================================ -->
+    <record id="maintenance_ticket_view_pivot_device" model="ir.ui.view">
+        <field name="name">maintenance.ticket.pivot.device</field>
+        <field name="model">maintenance.ticket</field>
+        <field name="arch" type="xml">
+            <pivot string="Cost by Device" sample="1">
+                <field name="device_id" type="row"/>
+                <field name="ticket_type" type="col"/>
+                <field name="cost" type="measure"/>
+                <field name="response_time" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="maintenance_ticket_view_graph_device" model="ir.ui.view">
+        <field name="name">maintenance.ticket.graph.device</field>
+        <field name="model">maintenance.ticket</field>
+        <field name="arch" type="xml">
+            <graph string="Cost by Device" type="bar" sample="1">
+                <field name="device_id" type="row"/>
+                <field name="cost" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="maintenance_device_analysis_action" model="ir.actions.act_window">
+        <field name="name">Device Analysis</field>
+        <field name="res_model">maintenance.ticket</field>
+        <field name="view_mode">graph,pivot,list</field>
+        <field name="search_view_id" ref="maintenance_ticket_view_search"/>
+        <!-- Only tickets actually linked to an asset; device_id is optional,
+             so an unfiltered view would be dominated by a blank row. -->
+        <field name="domain">[('device_id', '!=', False)]</field>
+        <field name="context">{
+            'graph_view_ref': 'maintenance_support.maintenance_ticket_view_graph_device',
+            'pivot_view_ref': 'maintenance_support.maintenance_ticket_view_pivot_device',
+            'search_default_group_device': 1,
+        }</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No tickets linked to a device yet</p>
+            <p>Link tickets to devices and this view shows which assets are
+               costing the most to keep running.</p>
+        </field>
+    </record>
+
+    <!-- Dedicated dashboard action. Opens on the graph, with pivot and a
+         flat list one click away. Reuses the ticket search view so the
+         same filters work here. -->
+    <record id="maintenance_dashboard_action" model="ir.actions.act_window">
+        <field name="name">Dashboard</field>
+        <field name="res_model">maintenance.ticket</field>
+        <field name="view_mode">graph,pivot,list</field>
+        <field name="search_view_id" ref="maintenance_ticket_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No data yet</p>
+            <p>Submit and resolve a few tickets, then come back here to see
+               response time, cost and ticket counts.</p>
+        </field>
+    </record>
+
+</odoo>

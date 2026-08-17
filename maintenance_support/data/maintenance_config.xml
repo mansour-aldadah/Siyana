@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- noupdate="1": these are user-editable settings. Without it, every
+         module upgrade would silently reset whatever the user configured. -->
+    <data noupdate="1">
+
+        <!-- ============================================================
+             AI SUGGESTION SETTINGS
+             Settings > Technical > System Parameters
+
+             The API KEY IS DELIBERATELY NOT HERE. It is a secret; this file
+             ships with the module and goes to the whole team. Add the key by
+             hand in System Parameters under:
+
+                 maintenance_support.gemini_api_key
+
+             With no key, or with ai_enabled left False, the module behaves
+             exactly as it does without this feature. Keyword matching,
+             auto-assign and the closed loop are all unaffected.
+
+             ai_model was chosen by measurement, not by name. On the free
+             tier the larger models returned 503 (high demand) and 429
+             (rate limit) mid-run, and gemini-flash-lite-latest rated one
+             correct match at only 0.40 confidence, below our accept
+             threshold. gemini-3.1-flash-lite scored 7/7 with well-separated
+             confidence. Change it here if that stops holding.
+             ============================================================ -->
+
+        <record id="param_ai_enabled" model="ir.config_parameter">
+            <field name="key">maintenance_support.ai_enabled</field>
+            <field name="value">False</field>
+        </record>
+
+        <record id="param_ai_model" model="ir.config_parameter">
+            <field name="key">maintenance_support.ai_model</field>
+            <field name="value">models/gemini-3.1-flash-lite</field>
+        </record>
+
+    </data>
+</odoo>
